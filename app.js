@@ -1,7 +1,7 @@
 'use strict';
 /* Lift Log: an offline workout tracker. Everything is stored on this device in IndexedDB. */
 
-const APP_VERSION = '2.30.2';
+const APP_VERSION = '2.30.3';
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const DAY_NAMES = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
 const DAY_SHORT = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
@@ -1014,8 +1014,9 @@ function fillSets(e, w) {
   }
   if (plan && (care || rehab)) {
     const last = (real[0] || recent[0]).sets, top = Math.max(...last.map(s => +s.w || 0)), step = t.inc || UP;
-    if (care === 'pressure' && top && Math.max(...last.map(s => +s.r)) < 10) {
-      // Moving to lighter sets: about 15% less so 10 reps feel smooth.
+    if (care === 'pressure' && top && Math.max(...last.map(s => +s.r)) < (t.min ?? 8)) {
+      // Moving to lighter sets only when every set fell under the range (8 to 12): about 15% less so
+      // 10 reps feel smooth. Sets inside the range keep the weight and build reps, one step at a time.
       const lw = Math.min(plan.w || Infinity, Math.max(step, roundTo(top * 0.85, step)));
       plan = { ...plan, kind: 'down', ws: plan.ws.map(() => lw), w: lw, reps: plan.reps.map(() => 10), note: `${lw} lb today so 8 to 12 reps feel smooth.` };
     } else if (plan.w > top + step) {
