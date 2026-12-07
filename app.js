@@ -1,7 +1,7 @@
 'use strict';
 /* Lift Log: an offline workout tracker. Everything is stored on this device in IndexedDB. */
 
-const APP_VERSION = '2.30.3';
+const APP_VERSION = '2.31.0';
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const DAY_NAMES = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
 const DAY_SHORT = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
@@ -3850,8 +3850,19 @@ function photoCard() {
   const ps = [...S.photos].sort((a, c) => c.date.localeCompare(a.date) || a.at - c.at);
   const days = [...new Set(ps.map(p => p.date))], shown = S.photoAll ? days : days.slice(0, 3);
   const due = !ps.length || ps[0].date <= addDays(todayStr(), -85);
+  // Folded away until you tap Show, and folded again whenever you leave Body, so showing the app to
+  // someone never puts your photos on screen.
+  if (ps.length && !S.photoShow) {
+    return `<h2>Progress photos</h2>
+    <div class="card ph-hidden">
+      <div class="ph-sum"><b>${ps.length} photo${ps.length > 1 ? 's' : ''}</b><small>${days.length} day${days.length > 1 ? 's' : ''} · last ${esc(phDate(days[0]))}</small>
+        <button class="btn" data-a="photo-show">Show</button></div>
+      ${due ? '<div class="sh-hint">Time for new photos.</div>' : ''}
+    </div>`;
+  }
   return `<h2>Progress photos</h2>
     <div class="card">
+      ${ps.length ? '<button class="btn ghost block ph-hide" data-a="photo-show">Hide photos</button>' : ''}
       ${shown.map(d => {
         const g = ps.filter(p => p.date === d), pumped = g.every(p => p.pumped);
         return `<div class="ph-day"><b>${esc(phDate(d))}</b><small>${g.length} photo${g.length > 1 ? 's' : ''}</small>
@@ -5864,7 +5875,7 @@ function saveSessExercise() {
 const ACT = {
   tab: d => {
     if (d.t === 'body' && S.tab !== 'body') S.bodyDate = todayStr();
-    S.tab = d.t; S.view = null; if (d.t === 'today') S.dayView = null; closeSheet(); render(); scrollTo(0, 0);
+    S.tab = d.t; S.view = null; S.photoShow = false; if (d.t === 'today') S.dayView = null; closeSheet(); render(); scrollTo(0, 0);
   },
   back: () => { S.view = S.view && S.view.back; render(); scrollTo(0, 0); },
   'pick-day': d => { S.pickDay = { date: todayStr(), k: d.k }; closeSheet(); render(); },
@@ -6089,6 +6100,7 @@ const ACT = {
   },
   'photo-open': d => { S.sheet = { kind: 'photo', id: d.id }; renderSheet(); },
   'photo-all': () => { S.photoAll = !S.photoAll; render(); },
+  'photo-show': () => { S.photoShow = !S.photoShow; render(); },
   'photo-pose': d => { const p = S.photos.find(x => x.id === S.sheet.id); if (!p) return; p.pose = p.pose === d.v ? null : d.v; DB.put('photos', p).catch(saveFailed); renderSheet(); render(); },
   'photo-pump': () => { const p = S.photos.find(x => x.id === S.sheet.id); if (!p) return; p.pumped = !p.pumped; DB.put('photos', p).catch(saveFailed); renderSheet(); render(); },
   'photo-day-pump': d => {
